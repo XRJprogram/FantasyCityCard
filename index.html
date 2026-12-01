@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#07070d">
+  <meta name="description" content="基于《遗落的能力》世界观打造的幻想城档案室抽卡与图鉴小游戏。">
+  <title>幻想城档案室</title>
+  <link rel="stylesheet" href="./styles/main.css">
+</head>
+<body>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div class="ur-flash" id="urFlash" aria-hidden="true"></div>
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div class="toast" id="toast" hidden></div>
+
+  <div class="frame">
+    <header class="topbar">
+      <div class="status-cluster">
+        <span class="pill-badge mode-local" id="modeBadge">本地存档 · localStorage</span>
+        <span class="pill-badge shards" id="shardsBadge">胶质结晶: 120</span>
+        <span class="pill-badge" id="pityBadge">UR 保底计数: 0/60</span>
+      </div>
+      <div class="tools">
+        <button type="button" class="icon-btn" id="oddsBtn">几率与设定</button>
+        <button type="button" class="icon-btn" id="uploadCloudBtn">上传云端</button>
+        <button type="button" class="icon-btn" id="syncBtn">存档管理</button>
+        <button type="button" class="icon-btn" id="soundBtn">音效: 开</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- Home / Pack Opening Stage -->
+      <section id="homeView" aria-labelledby="gameTitle">
+        <div class="intro">
+          <h1 id="gameTitle">幻想城档案室</h1>
+          <p class="sub">撕开档案封装，发现《遗落的能力》九大系别与千万城邦能力者</p>
+        </div>
+
+        <div class="level-row">
+          <b class="level-num" id="levelNum">LV.1</b>
+          <div class="level-bar" aria-hidden="true"><div class="level-fill" id="levelFill"></div></div>
+          <span class="level-exp-txt" id="levelExpTxt">0 / 34 EXP</span>
+        </div>
+
+        <div class="stage" id="stage">
+          <canvas id="ribbons" aria-hidden="true"></canvas>
+          <div class="stage-halo" aria-hidden="true"></div>
+          <div class="pack-wrap" id="packWrap">
+            <canvas id="pack3d" aria-hidden="true"></canvas>
+            <span class="tear-guide" id="tearGuide">向右滑动封口 或 点击撕开</span>
+            <button type="button" class="pouch-hit" id="pouchHit" aria-label="点击开包，或向右拖动封口"></button>
+          </div>
+          <div class="pack-caption" id="packCaption">
+            <strong id="activePackName">幻想城基础包</strong>
+            <span id="activePackSub">全城千万能力者随机档案 · 剩余 4 包</span>
+          </div>
+          <div class="cta-row" id="emptyPackActions" hidden style="margin-top:12px">
+            <button type="button" class="btn-primary" id="goMarketBtn">前往补给市场领包</button>
+          </div>
+        </div>
+
+        <div class="tray-wrap">
+          <div class="tray-head">
+            <span>我的卡包托盘</span>
+            <span id="trayTotalTxt">共 0 包</span>
+          </div>
+          <div class="tray" id="tray" role="list"></div>
+        </div>
+      </section>
+
+      <!-- Card Reveal / Detail View -->
+      <section id="resultView" hidden aria-label="能力者档案详情">
+        <div class="result-bar">
+          <button type="button" class="btn-ghost" id="resultBackBtn">返回</button>
+          <span class="section-sub" id="resultProgress">1 / 3</span>
+          <button type="button" class="btn-ghost" id="favBtn">收藏档案</button>
+        </div>
+
+        <div class="card-stage">
+          <article class="card" id="personCard"></article>
+        </div>
+
+        <div class="cta-row">
+          <button type="button" class="btn-primary" id="nextCardBtn">下一张</button>
+        </div>
+      </section>
+
+      <!-- Market View -->
+      <section id="marketView" hidden aria-labelledby="marketTitle">
+        <div class="section-head">
+          <h2 id="marketTitle">城邦补给市场</h2>
+          <span class="section-sub" id="marketTimer">刷新倒计时 --:--</span>
+        </div>
+
+        <div class="panel-card market-free-box">
+          <div>
+            <strong>日常档案补给</strong>
+            <p class="section-sub" id="freePackInfo" style="margin:4px 0 0">每 3 分钟可免费领取 1 包幻想城基础包</p>
+          </div>
+          <button type="button" class="btn-primary" id="claimFreeBtn">免费领取基础包</button>
+        </div>
+
+        <div class="panel-card market-free-box" id="goldMilestoneBox">
+          <div>
+            <strong>等级里程碑 · 原初光能典藏包</strong>
+            <p class="section-sub" id="goldMilestoneInfo" style="margin:4px 0 0">每提升 5 级可额外领取 1 包保底 SR+ 典藏包</p>
+          </div>
+          <button type="button" class="btn-primary" id="claimGoldBtn">尚未达成</button>
+        </div>
+
+        <div class="card-grid" id="marketGrid"></div>
+      </section>
+
+      <!-- Trophy View -->
+      <section id="trophyView" hidden aria-labelledby="trophyTitle">
+        <div class="section-head">
+          <h2 id="trophyTitle">城邦荣誉奖杯</h2>
+          <span class="section-sub" id="trophySummary">已解锁 0 / 10</span>
+        </div>
+        <div class="card-grid" id="trophyGrid"></div>
+      </section>
+
+      <!-- Binder View -->
+      <section id="binderView" hidden aria-labelledby="binderTitle">
+        <div class="section-head">
+          <h2 id="binderTitle">能力者图鉴</h2>
+          <span class="section-sub" id="binderStats">已收录 0 份档案</span>
+        </div>
+        <div class="filter-row" id="binderTabRow"></div>
+        <div class="filter-row" id="binderFactionRow"></div>
+        <div class="binder-grid" id="binderGrid"></div>
+      </section>
+    </main>
+
+    <footer class="shared-dock">
+      <nav class="dock-nav" aria-label="主导航">
+        <button type="button" class="dock-btn active" data-view="home">开包</button>
+        <button type="button" class="dock-btn" data-view="market">市场</button>
+        <button type="button" class="dock-btn" data-view="trophy">奖杯</button>
+        <button type="button" class="dock-btn" data-view="binder">图鉴</button>
+      </nav>
+    </footer>
+  </div>
+
+  <!-- Named Pack Input Dialog -->
+  <dialog id="namedDialog">
+    <div class="dialog-head">
+      <h3 id="namedDialogTitle">输入姓名</h3>
+      <button type="button" class="icon-btn" id="namedCancelBtn">关闭</button>
+    </div>
+    <p class="section-sub" id="namedDialogDesc" style="margin:0 0 6px"></p>
+    <input type="text" class="dialog-input" id="namedInput" maxlength="20" placeholder="例如：涵影、樱莲，或你的昵称">
+    <div class="dialog-actions">
+      <button type="button" class="btn-primary" id="namedConfirmBtn">确认封包</button>
+    </div>
+  </dialog>
+
+  <!-- Info / Save Management Dialog -->
+  <dialog id="infoDialog">
+    <div class="dialog-head">
+      <h3 id="infoDialogTitle">档案说明</h3>
+      <button type="button" class="icon-btn" id="infoCloseBtn">关闭</button>
+    </div>
+    <div id="infoDialogBody"></div>
+  </dialog>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
